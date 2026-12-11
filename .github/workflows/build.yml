@@ -1,0 +1,46 @@
+name: Build Nova Mouse Pro APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download dan ekstrak proyek
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern NOVA_MOUSE_PRO_GITHUB_ACTIONS.zip
+          unzip -q NOVA_MOUSE_PRO_GITHUB_ACTIONS.zip
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zipalign apksigner aapt
+          wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -O apktool.jar
+
+      - name: Build APK
+        run: java -jar apktool.jar b NOVA_MOUSE_PRO_PROJECT/source -o app-unsigned.apk
+
+      - name: Align dan sign
+        run: |
+          keytool -genkeypair -keystore debug.jks -storepass android -keypass android \
+            -alias nova -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Nova"
+          zipalign -f -p 4 app-unsigned.apk app-aligned.apk
+          apksigner sign --ks debug.jks --ks-pass pass:android --out Nova-Mouse-Pro.apk app-aligned.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova-Mouse-Pro-APK
+          path: Nova-Mouse-Pro.apk
