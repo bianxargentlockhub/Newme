@@ -30,7 +30,9 @@ jobs:
           wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -O apktool.jar
 
       - name: Build APK
-        run: java -jar apktool.jar b NOVA_MOUSE_PRO_PROJECT/source -o app-unsigned.apk
+        run: |
+          sed -i "s/forcedPackageId: '7f'/forcedPackageId: '127'/" NOVA_MOUSE_PRO_PROJECT/source/apktool.yml
+          java -jar apktool.jar b NOVA_MOUSE_PRO_PROJECT/source -o app-unsigned.apk
 
       - name: Align dan sign
         run: |
